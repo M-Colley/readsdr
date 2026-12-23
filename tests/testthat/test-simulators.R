@@ -171,6 +171,37 @@ test_that("sd_sensitivity_run() works with several cores", {
   expect_equal(output[c(5, 10), "Population"], c(101.003756, 	10.2015050))
 })
 
+test_that("sd_sensitivity_run() uses parallelly::availableCores(omit = 1) when n_cores is NULL", {
+  old_opts <- options(mc.cores = 1L)
+  on.exit(options(old_opts), add = TRUE)
+
+  consts_df <- data.frame(growth_rate = c(0.01, 0.02))
+  output    <- sd_sensitivity_run(deSolve_m1, consts_df = consts_df,
+                                  multicore = TRUE,
+                                  reporting_interval = 0.25)
+  expect_equal(output[c(5, 10), "Population"], c(101.003756, 102.015050))
+
+  skip_if(utils::packageVersion("testthat") < "3.2.0")
+
+  observed_omit <- NULL
+
+  testthat::with_mocked_bindings(
+    availableCores = function(..., omit = 0L) {
+      observed_omit <<- omit
+      1L
+    },
+    .package = "parallelly",
+    {
+      output <- sd_sensitivity_run(deSolve_m1, consts_df = consts_df,
+                                   multicore = TRUE,
+                                   reporting_interval = 0.25)
+      expect_equal(output[c(5, 10), "Population"], c(101.003756, 102.015050))
+    }
+  )
+
+  expect_equal(observed_omit, 1)
+})
+
 test_that("sd_sensitivity_run() throws an error if supplied an inexistent const", {
 
   filepath  <- system.file("models/", "SEIR.stmx", package = "readsdr")

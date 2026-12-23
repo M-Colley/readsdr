@@ -193,7 +193,7 @@ const_stock_sensitivity <- function(const_sensitivity_list,
 
   if(multicore) {
 
-    if(is.null(n_cores)) n_cores <- future::availableCores() - 1
+    if(is.null(n_cores)) n_cores <- parallelly::availableCores(omit = 1)
 
     if(n_cores > 1) {
 
